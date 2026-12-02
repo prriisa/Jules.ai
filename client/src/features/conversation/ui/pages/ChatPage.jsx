@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { Menu, Sparkles, Trash2 } from "lucide-react"
+import { Menu } from "lucide-react"
 import gsap from "gsap"
 import { useNavigate, useParams } from "react-router-dom"
 import { useAuth } from "../../../auth/hooks/useAuth.js"
-import ThemeToggle from "../../../../components/ThemeToggle.jsx"
 import { useConversations } from "../../hooks/useConversations.js"
+import { Flame } from "../components/BrandMark.jsx"
 import ChatComposer from "../components/ChatComposer.jsx"
 import ConversationSidebar from "../components/ConversationSidebar.jsx"
 import MessageThread from "../components/MessageThread.jsx"
@@ -159,15 +159,27 @@ export default function ChatPage() {
     setSidebarOpen(false)
   }, [clearError, navigate, startConversation])
 
-  const closeSidebar = () => {
+  useEffect(() => {
+    const handleShortcut = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault()
+        handleNewConversation()
+      }
+      if (event.key === "Escape" && !deletingConversation) setConversationToDelete(null)
+    }
+    window.addEventListener("keydown", handleShortcut)
+    return () => window.removeEventListener("keydown", handleShortcut)
+  }, [deletingConversation, handleNewConversation])
+
+  const closeSidebar = useCallback(() => {
     if (isDesktop) setSidebarCollapsed(true)
     else setSidebarOpen(false)
-  }
+  }, [isDesktop])
 
-  const openSidebar = () => {
+  const openSidebar = useCallback(() => {
     if (isDesktop) setSidebarCollapsed(false)
     else setSidebarOpen(true)
-  }
+  }, [isDesktop])
 
   const handleSelectConversation = useCallback((id) => {
     selectConversation(id)
@@ -209,31 +221,93 @@ export default function ChatPage() {
   const firstName = user?.name?.split(" ")[0] || "friend"
 
   return (
-    <main className="flex h-[100dvh] overflow-hidden bg-canvas text-ink transition-colors duration-300 dark:bg-canvas dark:text-ink" ref={pageRef}>
-      {sidebarOpen && (
-        <button
-          aria-label="Close sidebar"
-          className="fixed inset-0 z-30 bg-black/35 backdrop-blur-[2px] lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-          type="button"
-        />
-      )}
-      <div className={`chat-sidebar fixed inset-y-0 left-0 z-40 transition-transform duration-300 ease-out ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} ${sidebarCollapsed ? "lg:hidden" : "lg:static lg:translate-x-0"}`}>
-        <ConversationSidebar
-          activeId={activeId}
-          conversations={items}
-          onClose={closeSidebar}
-          onDeleteConversation={handleDeleteConversation}
-          onLogout={handleLogout}
-          onNewConversation={handleNewConversation}
-          onSelectConversation={handleSelectConversation}
-          user={user}
-        />
-      </div>
+    <div className="app ember-chat" ref={pageRef}>
+      <svg aria-hidden="true" height="0" style={{ position: "absolute" }} width="0">
+        <defs>
+          <linearGradient id="ember-chat-flame" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#9E2A47" />
+            <stop offset="1" stopColor="#D47A8E" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <ConversationSidebar
+        activeId={activeId}
+        className={`${sidebarOpen ? "open" : ""} ${sidebarCollapsed ? "hide" : ""}`}
+        conversations={items}
+        onClose={closeSidebar}
+        onDeleteConversation={handleDeleteConversation}
+        onLogout={handleLogout}
+        onNewConversation={handleNewConversation}
+        onOpenSidebar={openSidebar}
+        onSelectConversation={handleSelectConversation}
+        user={user}
+      />
+      <button
+        aria-label="Close sidebar"
+        className="scrim"
+        onClick={() => setSidebarOpen(false)}
+        tabIndex={sidebarOpen ? 0 : -1}
+        type="button"
+      />
+
+      <main className="main">
+        <header className="top chat-topbar">
+          <button
+            aria-label="Open sidebar"
+            className={`ib openbtn ${isDesktop ? (sidebarCollapsed ? "show" : "") : (!sidebarOpen ? "show" : "")}`}
+            onClick={openSidebar}
+            title="Open sidebar"
+            type="button"
+          >
+            <Menu size={20} />
+          </button>
+          <span className="title">{activeConversation?.title || "Ember"}</span>
+        </header>
+
+        <div className="scroll">
+          {activeConversation?.messages.length ? (
+            <>
+              <MessageThread conversation={activeConversation} typing={sending} />
+              <div className="bottom-anchor" ref={bottomRef} />
+            </>
+          ) : (
+            <section className="hero">
+              <div className="flame"><Flame size={28} /></div>
+              <p className="eyebrow chat-intro">Ember AI</p>
+              <h1 className="chat-intro">What’s on your mind, {firstName}?</h1>
+              <p className="sub chat-intro">
+                Ask anything, think out loud, or start something new. I’m here when you’re ready.
+              </p>
+              <div className="cards">
+                {suggestions.map((suggestion) => (
+                  <button
+                    className="card suggestion-card"
+                    key={suggestion.title}
+                    onClick={() => setDraft(suggestion.prompt)}
+                    type="button"
+                  >
+                    <b>{suggestion.title}</b>
+                    <span>{suggestion.prompt}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <div className="dock-area">
+          {conversationError && <p className="chat-error" role="alert">{conversationError}</p>}
+          {logoutError && <p className="chat-error" role="alert">{logoutError}</p>}
+          {authError && <p className="chat-error" role="alert">{authError}</p>}
+          {loggingOut && <p className="sr-only" role="status">Signing out…</p>}
+          <ChatComposer draft={draft} onDraftChange={setDraft} onSend={handleSend} disabled={sending} />
+        </div>
+      </main>
 
       {conversationToDelete && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4 backdrop-blur-md"
+          className="modal"
           onClick={(event) => {
             if (event.target === event.currentTarget && !deletingConversation) {
               setConversationToDelete(null)
@@ -245,26 +319,17 @@ export default function ChatPage() {
             aria-describedby="delete-conversation-description"
             aria-labelledby="delete-conversation-title"
             aria-modal="true"
-            className="w-full max-w-[420px] rounded-2xl border border-line bg-surface p-6 shadow-soft"
+            className="dlg"
             role="dialog"
           >
-            <span className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-red-500/10 text-red-600 dark:text-red-300">
-              <Trash2 size={20} />
-            </span>
-            <h2 className="font-display text-xl font-semibold text-ink" id="delete-conversation-title">
-              Delete conversation?
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-ink-muted" id="delete-conversation-description">
+            <h2 id="delete-conversation-title">Delete conversation?</h2>
+            <p id="delete-conversation-description">
               “{conversationToDelete.title}” and its message history will be permanently deleted.
             </p>
-            {conversationError && (
-              <p className="mt-4 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm text-red-600 dark:text-red-300" role="alert">
-                {conversationError}
-              </p>
-            )}
-            <div className="mt-6 flex justify-end gap-2">
+            {conversationError && <p className="chat-error" role="alert">{conversationError}</p>}
+            <div className="acts">
               <button
-                className="secondary-button"
+                className="b2"
                 disabled={deletingConversation}
                 onClick={() => {
                   setConversationToDelete(null)
@@ -275,7 +340,7 @@ export default function ChatPage() {
                 Cancel
               </button>
               <button
-                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="b1"
                 disabled={deletingConversation}
                 onClick={confirmDeleteConversation}
                 type="button"
@@ -286,98 +351,6 @@ export default function ChatPage() {
           </section>
         </div>
       )}
-
-      <section className="flex min-w-0 flex-1 flex-col">
-        <header className="chat-topbar flex h-[68px] shrink-0 items-center justify-between border-b border-line px-4 backdrop-blur-xl sm:px-7">
-          <div className="flex min-w-0 items-center gap-3">
-            {(isDesktop ? sidebarCollapsed : !sidebarOpen) && (
-              <button
-                aria-label="Open sidebar"
-                className="icon-button"
-                onClick={openSidebar}
-                title="Open sidebar"
-                type="button"
-              >
-                <Menu size={19} />
-              </button>
-            )}
-            <span className="max-w-[42vw] truncate font-display text-[18px] font-medium tracking-[-0.03em] sm:max-w-[38vw] lg:max-w-[420px]">
-              {activeConversation?.title || "A new conversation"}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden text-[13px] text-ink-faint md:inline">Chat with Jules</span>
-            <ThemeToggle />
-          </div>
-        </header>
-
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 overflow-y-auto">
-            {activeConversation?.messages.length ? (
-              <>
-                <MessageThread conversation={activeConversation} />
-                <div ref={bottomRef} className="h-px" />
-              </>
-            ) : (
-              <div className="mx-auto flex min-h-full w-full max-w-[880px] flex-col justify-center px-5 pb-8 pt-12 sm:px-8">
-                <div className="chat-intro mb-8 grid h-12 w-12 place-items-center rounded-2xl bg-panel text-jules">
-                  <Sparkles size={21} />
-                </div>
-                <p className="chat-intro mb-3 text-[13px] font-semibold uppercase tracking-[0.17em] text-jules">
-                  What would you like to talk about?
-                </p>
-                <h1 className="chat-intro max-w-[620px] font-display text-[41px] font-medium leading-[1.13] tracking-[-0.045em] sm:text-[55px]">
-                  What’s on your mind, {firstName}?
-                </h1>
-                <p className="chat-intro mt-4 max-w-[470px] text-[16px] leading-6 text-ink-muted">
-                  Ask a question or share what’s on your mind.
-                </p>
-                <div className="mt-9 grid max-w-[740px] grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {suggestions.map((suggestion, index) => (
-                    <button
-                      className="suggestion-card group rounded-2xl border border-line bg-surface p-4 text-left text-ink transition duration-200 hover:-translate-y-0.5 hover:border-jules/35 hover:shadow-soft"
-                      key={suggestion.title}
-                      onClick={() => {
-                        setDraft(suggestion.prompt)
-                      }}
-                      type="button"
-                    >
-                      <span className="mb-3 grid h-7 w-7 place-items-center rounded-lg bg-panel text-jules">
-                        <Sparkles size={14} className={index % 2 ? "rotate-12" : ""} />
-                      </span>
-                      <span className="suggestion-card-title block text-[14px] font-medium">{suggestion.title}</span>
-                      <span className="suggestion-card-prompt mt-1 block text-[13px] leading-5">{suggestion.prompt}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="w-full px-4 pb-4 pt-3 sm:px-8 sm:pb-6">
-            {conversationError && (
-              <p className="mx-auto mb-3 max-w-[760px] rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm text-red-600 dark:text-red-300" role="alert">
-                {conversationError}
-              </p>
-            )}
-            {logoutError && (
-              <p className="mx-auto mb-3 max-w-[760px] rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm text-red-600 dark:text-red-300" role="alert">
-                {logoutError}
-              </p>
-            )}
-            {authError && (
-              <p className="mx-auto mb-3 max-w-[760px] rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm text-red-600 dark:text-red-300" role="alert">
-                {authError}
-              </p>
-            )}
-            {loggingOut && <p className="sr-only" role="status">Signing out…</p>}
-            <ChatComposer draft={draft} onDraftChange={setDraft} onSend={handleSend} disabled={sending} />
-            <p className="mx-auto mt-3 max-w-[760px] text-center text-[12px] text-ink-faint">
-              AI can make mistakes
-            </p>
-          </div>
-        </div>
-      </section>
-    </main>
+    </div>
   )
 }
