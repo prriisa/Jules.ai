@@ -1,10 +1,21 @@
-import { useState } from "react"
-import { ArrowRight, Eye, EyeOff } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Eye, EyeOff } from "lucide-react"
+import { GoogleIcon } from "./AuthParts.jsx"
 
 export default function AuthForm({ mode, onSubmit, error, onClearError, busy }) {
   const [values, setValues] = useState({ name: "", email: "", password: "" })
   const [showPassword, setShowPassword] = useState(false)
+  const [step, setStep] = useState(1)
+  const emailRef = useRef(null)
+  const nameRef = useRef(null)
+  const passwordRef = useRef(null)
   const isRegister = mode === "register"
+
+  useEffect(() => {
+    if (step === 1) emailRef.current?.focus()
+    else if (isRegister) nameRef.current?.focus()
+    else passwordRef.current?.focus()
+  }, [isRegister, step])
 
   const update = (event) => {
     setValues((current) => ({ ...current, [event.target.name]: event.target.value }))
@@ -13,74 +24,111 @@ export default function AuthForm({ mode, onSubmit, error, onClearError, busy }) 
 
   const submit = async (event) => {
     event.preventDefault()
+    if (step === 1) {
+      setStep(2)
+      return
+    }
     await onSubmit(values)
   }
 
   return (
-    <form className="mt-8 space-y-5" onSubmit={submit}>
-      {isRegister && (
-        <label className="block">
-          <span className="mb-2 block text-[15px] font-medium text-ink">Your name</span>
-          <input
-            className="field"
-            autoComplete="name"
-            maxLength={50}
-            name="name"
-            onChange={update}
-            placeholder="Alex Morgan"
-            required
-            value={values.name}
-          />
-        </label>
-      )}
-      <label className="block">
-        <span className="mb-2 block text-[15px] font-medium text-ink">Email address</span>
-        <input
-          className="field"
-          autoComplete="email"
-          name="email"
-          onChange={update}
-          placeholder="you@example.com"
-          required
-          type="email"
-          value={values.email}
-        />
-      </label>
-      <label className="block">
-        <span className="mb-2 block text-[15px] font-medium text-ink">Password</span>
-        <span className="relative block">
-          <input
-            className="field pr-12"
-            autoComplete={isRegister ? "new-password" : "current-password"}
-            minLength={isRegister ? 8 : undefined}
-            name="password"
-            onChange={update}
-            placeholder={isRegister ? "At least 8 characters" : "Enter your password"}
-            required
-            type={showPassword ? "text" : "password"}
-            value={values.password}
-          />
+    <form className="lg-form" onSubmit={submit}>
+      {step === 1 && (
+        <>
           <button
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute inset-y-0 right-0 grid w-12 place-items-center text-ink-faint transition hover:text-ink"
-            onClick={() => setShowPassword((visible) => !visible)}
+            className="lg-google"
+            disabled
+            title="Google authentication will be available later"
             type="button"
           >
-            {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+            <GoogleIcon />
+            Continue with Google
           </button>
-        </span>
-        {isRegister && <span className="mt-2 block text-[13px] text-ink-faint">Use at least 8 characters, including a letter and a number.</span>}
-      </label>
-
-      {error && (
-        <p className="rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-3 text-[15px] text-red-600 dark:text-red-300" role="alert">
-          {error}
-        </p>
+          <div className="lg-divider" role="separator">or</div>
+          <label className="lg-field">
+            <input
+              aria-label="Email"
+              autoComplete="email"
+              className="lg-input"
+              name="email"
+              onChange={update}
+              placeholder="Enter your email"
+              ref={emailRef}
+              required
+              type="email"
+              value={values.email}
+            />
+          </label>
+        </>
       )}
 
-      <button className="primary-button group" disabled={busy} type="submit">
-        <span>{busy ? "One moment..." : isRegister ? "Create your account" : "Sign in"}</span>
-        {!busy && <ArrowRight className="transition-transform group-hover:translate-x-1" size={17} />}
+      {step === 2 && (
+        <>
+          <div className="lg-who">
+            <span>{values.email}</span>
+            <button className="lg-link" onClick={() => setStep(1)} type="button">
+              Change
+            </button>
+          </div>
+
+          {isRegister && (
+            <label className="lg-field">
+              <input
+                autoComplete="name"
+                className="lg-input"
+                maxLength={50}
+                minLength={2}
+                name="name"
+                onChange={update}
+                placeholder="Your name"
+                ref={nameRef}
+                required
+                type="text"
+                value={values.name}
+              />
+            </label>
+          )}
+
+          <label className="lg-field">
+            <span className="lg-input-wrap">
+              <input
+                aria-label="Password"
+                autoComplete={isRegister ? "new-password" : "current-password"}
+                className="lg-input lg-input--password"
+                minLength={isRegister ? 8 : undefined}
+                name="password"
+                onChange={update}
+                placeholder={isRegister ? "Create a password" : "Enter your password"}
+                ref={passwordRef}
+                required
+                type={showPassword ? "text" : "password"}
+                value={values.password}
+              />
+              <button
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                className="lg-toggle"
+                onClick={() => setShowPassword((visible) => !visible)}
+                type="button"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </span>
+            {isRegister && <span className="lg-hint">Use at least 8 characters.</span>}
+          </label>
+        </>
+      )}
+
+      {error && <p className="lg-error" role="alert">{error}</p>}
+
+      <button className="lg-btn" disabled={busy} type="submit">
+        {busy
+          ? isRegister ? "Creating account..." : "One moment..."
+          : step === 1
+            ? "Continue with email"
+            : isRegister
+              ? "Create account"
+              : "Log in"}
       </button>
     </form>
   )
