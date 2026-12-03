@@ -19,7 +19,7 @@ const suggestions = [
 export default function ChatPage() {
   const navigate = useNavigate()
   const { conversationId: routeConversationId } = useParams()
-  const { user, logout, error: authError } = useAuth()
+  const { user, error: authError } = useAuth()
   const {
     activeConversation,
     activeId,
@@ -36,8 +36,6 @@ export default function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia("(min-width: 1024px)").matches)
-  const [loggingOut, setLoggingOut] = useState(false)
-  const [logoutError, setLogoutError] = useState(null)
   const [conversationToDelete, setConversationToDelete] = useState(null)
   const [deletingConversation, setDeletingConversation] = useState(false)
   const [draft, setDraft] = useState("")
@@ -206,17 +204,7 @@ export default function ChatPage() {
     if (deleted) setConversationToDelete(null)
   }
 
-  const handleLogout = async () => {
-    setLoggingOut(true)
-    setLogoutError(null)
-    try {
-      await logout()
-    } catch (error) {
-      setLogoutError(error.message)
-    } finally {
-      setLoggingOut(false)
-    }
-  }
+  const handleLogout = () => navigate("/logout")
 
   const firstName = user?.name?.split(" ")[0] || "friend"
 
@@ -251,7 +239,7 @@ export default function ChatPage() {
         type="button"
       />
 
-      <main className="main">
+      <main className={`main ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
         <header className="top chat-topbar">
           <button
             aria-label="Open sidebar"
@@ -298,9 +286,7 @@ export default function ChatPage() {
 
         <div className="dock-area">
           {conversationError && <p className="chat-error" role="alert">{conversationError}</p>}
-          {logoutError && <p className="chat-error" role="alert">{logoutError}</p>}
           {authError && <p className="chat-error" role="alert">{authError}</p>}
-          {loggingOut && <p className="sr-only" role="status">Signing out…</p>}
           <ChatComposer draft={draft} onDraftChange={setDraft} onSend={handleSend} disabled={sending} />
         </div>
       </main>

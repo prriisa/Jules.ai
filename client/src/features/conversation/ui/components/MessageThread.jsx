@@ -1,66 +1,117 @@
-import { useLayoutEffect, useRef } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import gsap from "gsap"
-import { Flame } from "./BrandMark.jsx"
+import { markdownComponents } from "./MarkdownComponents.jsx"
 
-const markdownComponents = {
-  table: ({ children }) => (
-    <div className="table-wrap">
-      <table>{children}</table>
+const BASE_CPS = 70
+
+function useStreamedText(text, active) {
+  const [shown, setShown] = useState(active ? 0 : text.length)
+  const shownRef = useRef(shown)
+
+  useEffect(() => {
+    if (!active) {
+      shownRef.current = text.length
+      setShown(text.length)
+      return
+    }
+
+    if (shownRef.current > text.length) shownRef.current = 0
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      shownRef.current = text.length
+      setShown(text.length)
+      return
+    }
+
+    let frame
+    let last = performance.now()
+
+    const tick = (now) => {
+      const elapsed = (now - last) / 1000
+      last = now
+
+      const gap = text.length - shownRef.current
+      if (gap > 0) {
+        const speed = Math.max(BASE_CPS, gap * 3)
+        let next = Math.min(text.length, shownRef.current + Math.max(1, Math.round(speed * elapsed)))
+        while (next < text.length && !/\s/.test(text[next])) next += 1
+
+        if (next !== shownRef.current) {
+          shownRef.current = next
+          setShown(next)
+        }
+      }
+
+      frame = requestAnimationFrame(tick)
+    }
+
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [text, active])
+
+  return active ? text.slice(0, shown) : text
+}
+
+function BotMessage({ content, streaming }) {
+  const visible = useStreamedText(content, streaming)
+
+  return (
+    <div className="bot">
+      <div className="md">
+        <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+          {visible}
+        </ReactMarkdown>
+        {streaming && <span aria-hidden="true" className="caret" />}
+      </div>
     </div>
   )
 }
 
 export default function MessageThread({ conversation, typing = false }) {
+  const messages = conversation.messages
+  const lastIndex = messages.length - 1
+  const lastMessage = messages[lastIndex]
   const lastMessageRef = useRef(null)
-  const lastMessage = conversation.messages[conversation.messages.length - 1]
 
   useLayoutEffect(() => {
-    if (!lastMessageRef.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const element = lastMessageRef.current
+    if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+
     const tween = gsap.fromTo(
-      lastMessageRef.current,
-      { autoAlpha: 0, y: 12, scale: 0.99 },
-      { autoAlpha: 1, y: 0, scale: 1, duration: 0.36, ease: "power2.out" }
+      element,
+      { autoAlpha: 0, y: 8 },
+      { autoAlpha: 1, y: 0, duration: 0.4, ease: "power2.out" }
     )
     return () => tween.kill()
   }, [conversation.id, lastMessage?.id])
 
   return (
     <div className="thread">
-      {conversation.messages.map((message, index) => (
-        message.role === "user" ? (
-          <article
-            className="msg user"
-            key={message.id}
-            ref={index === conversation.messages.length - 1 ? lastMessageRef : undefined}
-          >
-            <p className="bub">{message.content}</p>
-          </article>
-        ) : (
-          <article
-            className="msg"
-            key={message.id}
-            ref={index === conversation.messages.length - 1 ? lastMessageRef : undefined}
-          >
-            <span className="bot-av"><Flame /></span>
-            <div className="bot">
-              <div className="nm">Ember</div>
-              <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-                {message.content}
-              </ReactMarkdown>
-            </div>
+      {messages.map((message, index) => {
+        const isLast = index === lastIndex
+        const ref = isLast ? lastMessageRef : undefined
+
+        if (message.role === "user") {
+          return (
+            <article className="msg user" key={message.id} ref={ref}>
+              <p className="bub">{message.content}</p>
+            </article>
+          )
+        }
+
+        return (
+          <article className="msg" key={message.id} ref={ref}>
+            <BotMessage content={message.content} streaming={typing && isLast} />
           </article>
         )
-      ))}
-      {typing && (
+      })}
+
+      {typing && lastMessage?.role === "user" && (
         <article className="msg">
-          <span className="bot-av"><Flame /></span>
-          <div className="bot">
-            <div className="nm">Ember</div>
-            <span aria-label="Ember is thinking" className="dots" role="status">
-              <i /><i /><i />
-            </span>
+          <div aria-label="Ember is thinking" className="thinking" role="status">
+            <i /><i /><i />
           </div>
         </article>
       )}

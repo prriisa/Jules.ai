@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { LogOut, Plus, Search, X } from "lucide-react"
+import { NavLink } from "react-router-dom"
 import gsap from "gsap"
 import BrandMark from "./BrandMark.jsx"
 
@@ -148,7 +149,9 @@ export default function ConversationSidebar({
   return (
     <aside className={`side ${className}`}>
       <div className="brand">
-        <BrandMark />
+        <NavLink aria-label="Ember home" className="home-brand" to="/home">
+          <BrandMark />
+        </NavLink>
         <button aria-label="Close sidebar" className="ib" onClick={onClose} type="button">
           <X size={18} />
         </button>
