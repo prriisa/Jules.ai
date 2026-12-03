@@ -10,7 +10,7 @@ const model = new ChatGroq({
 
 const structureModel = model.withStructuredOutput(z.object({
     title: z.string().min(3).max(60).describe("the title of the conversation on the basis of the user's first message")
-}))
+}), { method: "jsonMode" })
 
 export const generateTitle = async (message) => {
     const systemMessage = new SystemMessage(`
@@ -21,7 +21,8 @@ export const generateTitle = async (message) => {
         - The title should be no longer than 60 characters.
         - Avoid using generic titles like "Chat" or "Conversation".
         - Focus on the main topic or intent of the user's message.
-        
+        - Return only a valid JSON object with one string field named "title".
+        - Do not include markdown or text outside the JSON object.
         `)
 
     const humanMessage = new HumanMessage(message)

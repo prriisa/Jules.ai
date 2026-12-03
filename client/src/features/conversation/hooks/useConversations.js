@@ -264,13 +264,15 @@ export function useConversations() {
         }
       }
 
-      const refreshed = await getConversationsRequest(accessToken)
       const activeId = liveConversation.id
-      const messages = await getMessagesRequest(accessToken, activeId).catch(() => liveConversation.messages)
       dispatch(conversationsLoaded({
         items: [
-          { ...liveConversation, messages },
-          ...refreshed.filter((item) => item.id !== activeId)
+          liveConversation,
+          ...state.items.filter((item) =>
+            item.id !== pendingId &&
+            item.id !== activeId &&
+            item.id !== optimisticConversation.id
+          )
         ],
         activeId
       }))
