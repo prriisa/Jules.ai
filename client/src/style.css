@@ -477,6 +477,16 @@ button {
   margin: 0 auto 44px;
 }
 
+.lg-home-link {
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+}
+
+.lg-home-link:hover {
+  text-decoration: none;
+}
+
 .lg-title {
   margin: 0 0 16px;
   font-family: "Instrument Serif", Georgia, serif;
@@ -916,6 +926,16 @@ button {
   font-size: 28px;
 }
 
+.ember-chat .home-brand {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ember-chat .home-brand:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
 .ember-chat .mark {
   display: grid;
   width: 32px;
@@ -1279,6 +1299,11 @@ button {
   gap: 26px;
   margin: 0 auto;
   padding: 20px 24px 30px;
+  transition: max-width 0.3s ease;
+}
+
+.ember-chat .main.sidebar-collapsed .thread {
+  max-width: 1040px;
 }
 
 .ember-chat .msg {
@@ -1314,17 +1339,6 @@ button {
   white-space: pre-wrap;
 }
 
-.ember-chat .bot-av {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-}
-
 .ember-chat .bot {
   min-width: 0;
   padding-top: 2px;
@@ -1333,136 +1347,229 @@ button {
   line-height: 1.7;
 }
 
-.ember-chat .bot .nm {
-  margin-bottom: 4px;
-  color: var(--text);
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: 20px;
-}
-
-.ember-chat .bot p {
-  margin: 0 0 12px;
-}
-
-.ember-chat .bot ul,
-.ember-chat .bot ol {
-  margin: 0 0 12px;
-  padding-left: 22px;
-}
-
-.ember-chat .bot li {
-  margin: 3px 0;
-}
-
-.ember-chat .bot code {
-  border-radius: 6px;
-  background: var(--panel);
-  padding: 2px 6px;
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 0.88em;
-}
-
-.ember-chat .bot pre {
-  overflow-x: auto;
-  margin: 0 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  padding: 14px 16px;
-}
-
-.ember-chat .bot pre code {
+.ember-chat .msg:not(.user) .bot {
+  max-width: 100%;
+  border: 0;
   background: none;
   padding: 0;
 }
 
-.ember-chat .bot strong {
-  color: var(--text);
-}
-
-.ember-chat .bot a {
-  color: var(--highlight);
-  font-weight: 600;
-}
-
-.ember-chat .bot blockquote {
-  margin: 0 0 12px;
-  border-left: 2px solid var(--accent);
-  padding-left: 14px;
-  color: var(--muted);
-}
-
-.ember-chat .bot h1,
-.ember-chat .bot h2,
-.ember-chat .bot h3 {
-  margin: 18px 0 8px;
-  color: var(--text);
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 1.2;
-}
-
-.ember-chat .bot h1:first-child,
-.ember-chat .bot h2:first-child,
-.ember-chat .bot h3:first-child {
+.ember-chat .msg:not(.user) .md > :first-child {
   margin-top: 0;
 }
 
-.ember-chat .bot table {
+.ember-chat .msg:not(.user) .md > :last-child {
+  margin-bottom: 0;
+}
+
+.ember-chat .caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 3px;
+  vertical-align: -0.2em;
+  background: var(--highlight, #D47A8E);
+  animation: ember-chat-caret-blink 1s steps(2) infinite;
+}
+
+@keyframes ember-chat-caret-blink {
+  50% { opacity: 0; }
+}
+
+.ember-chat .md {
+  overflow-wrap: anywhere;
+  color: var(--text, #F7ECEE);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.ember-chat .md > :first-child { margin-top: 0; }
+.ember-chat .md > :last-child { margin-bottom: 0; }
+.ember-chat .md p { margin: 0 0 14px; }
+
+.ember-chat .md h1,
+.ember-chat .md h2,
+.ember-chat .md h3,
+.ember-chat .md h4 {
+  margin: 26px 0 12px;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.ember-chat .md h1 { font-size: 30px; }
+.ember-chat .md h2 { font-size: 25px; }
+.ember-chat .md h3 { font-size: 21px; }
+.ember-chat .md h4 {
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.ember-chat .md ul,
+.ember-chat .md ol {
+  margin: 0 0 14px;
+  padding-left: 24px;
+}
+
+.ember-chat .md li { margin: 4px 0; }
+.ember-chat .md li::marker { color: rgba(247, 236, 238, 0.45); }
+.ember-chat .md li > p { margin: 0 0 6px; }
+.ember-chat .md strong { color: #fff; font-weight: 600; }
+
+.ember-chat .md a {
+  color: #D47A8E;
+  text-decoration: underline;
+  text-decoration-color: rgba(212, 122, 142, 0.4);
+  text-underline-offset: 3px;
+}
+
+.ember-chat .md a:hover { text-decoration-color: #D47A8E; }
+
+.ember-chat .md blockquote {
+  margin: 0 0 14px;
+  border-left: 2px solid #9E2A47;
+  padding: 2px 0 2px 16px;
+  color: rgba(247, 236, 238, 0.75);
+}
+
+.ember-chat .md hr {
+  margin: 22px 0;
+  border: 0;
+  border-top: 1px solid rgba(247, 236, 238, 0.12);
+}
+
+.ember-chat .md .inline-code {
+  border: 1px solid rgba(247, 236, 238, 0.08);
+  border-radius: 6px;
+  background: rgba(247, 236, 238, 0.08);
+  padding: 2px 6px;
+  color: #F2C3CE;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.ember-chat .md .md-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 10px 0;
+  border-radius: 12px;
+}
+
+.ember-chat .md .table-wrap {
+  overflow-x: auto;
+  margin: 0 0 16px;
+  border: 1px solid rgba(247, 236, 238, 0.12);
+  border-radius: 12px;
+}
+
+.ember-chat .md table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 12px;
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
-.ember-chat .bot th,
-.ember-chat .bot td {
-  border: 1px solid var(--line);
-  padding: 6px 10px;
+.ember-chat .md th,
+.ember-chat .md td {
+  border-bottom: 1px solid rgba(247, 236, 238, 0.1);
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
 }
 
-.ember-chat .bot th {
-  background: var(--panel);
+.ember-chat .md th {
+  background: rgba(247, 236, 238, 0.04);
+  font-weight: 600;
 }
 
-.ember-chat .table-wrap {
-  overflow-x: auto;
-  margin-bottom: 12px;
+.ember-chat .md tr:last-child td { border-bottom: 0; }
+
+.ember-chat .md .code-block {
+  overflow: hidden;
+  margin: 0 0 16px;
+  border: 1px solid rgba(247, 236, 238, 0.1);
+  border-radius: 12px;
+  background: #120A0D;
 }
 
-.ember-chat .dots {
+.ember-chat .md .code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(247, 236, 238, 0.08);
+  background: rgba(247, 236, 238, 0.04);
+  padding: 8px 10px 8px 16px;
+  color: rgba(247, 236, 238, 0.6);
+  font-size: 12.5px;
+}
+
+.ember-chat .md .code-copy {
+  height: 28px;
+  border: 1px solid rgba(247, 236, 238, 0.14);
+  border-radius: 8px;
+  background: none;
+  padding: 0 12px;
+  color: rgba(247, 236, 238, 0.75);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.ember-chat .md .code-copy:hover {
+  background: rgba(247, 236, 238, 0.08);
+  color: #F7ECEE;
+}
+
+.ember-chat .md .code-copy:focus-visible {
+  outline: 2px solid #D47A8E;
+  outline-offset: 2px;
+}
+
+.ember-chat .md .code-body { overflow-x: auto; }
+.ember-chat .md .code-body pre { margin: 0 !important; }
+
+.ember-chat .thinking {
   display: inline-flex;
   gap: 5px;
   padding: 10px 0;
 }
 
-.ember-chat .dots i {
-  width: 7px;
-  height: 7px;
+.ember-chat .thinking i {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--highlight);
-  animation: ember-chat-dots 1s infinite ease-in-out;
+  background: rgba(247, 236, 238, 0.55);
+  animation: ember-chat-thinking-pulse 1.2s ease-in-out infinite;
 }
 
-.ember-chat .dots i:nth-child(2) {
+.ember-chat .thinking i:nth-child(2) {
   animation-delay: 0.15s;
 }
 
-.ember-chat .dots i:nth-child(3) {
+.ember-chat .thinking i:nth-child(3) {
   animation-delay: 0.3s;
 }
 
-@keyframes ember-chat-dots {
+@keyframes ember-chat-thinking-pulse {
   0%,
   80%,
   100% {
-    opacity: 0.3;
-    transform: scale(0.8);
+    opacity: 0.25;
+    transform: translateY(0);
   }
   40% {
     opacity: 1;
-    transform: scale(1.1);
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ember-chat .caret,
+  .ember-chat .thinking i {
+    animation: none;
   }
 }
 

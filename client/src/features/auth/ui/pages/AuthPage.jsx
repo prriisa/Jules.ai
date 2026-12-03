@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { NavLink } from "react-router-dom"
 import { useAuth } from "../../hooks/useAuth.js"
 import { Logo } from "../components/AuthParts.jsx"
 import AuthForm from "../components/AuthForm.jsx"
@@ -29,7 +30,9 @@ export default function AuthPage() {
   return (
     <main className="lg-page">
       <section aria-labelledby="auth-title" className="lg-col">
-        <Logo />
+        <NavLink aria-label="Ember home" className="lg-home-link" to="/">
+          <Logo />
+        </NavLink>
         <h1 className="lg-title" id="auth-title">
           {isRegister
             ? <>Start your first<br />conversation.</>
